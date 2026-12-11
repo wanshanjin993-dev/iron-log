@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IRON LOG">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<title>IRON LOG</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e14;--panel:#151b27;--panel2:#1c2534;--line:#293448;--muted:#8c9bb1;--text:#f3f6fb;--blue:#4b9cff;--green:#55d6a0;--red:#ff697d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b2a42 0,transparent 55%),var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+header{max-width:900px;margin:auto;padding:24px 18px 10px;display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#3287f5,#1751a6);display:grid;place-items:center;font-size:23px}h1{font-size:21px;letter-spacing:2px;margin:0}header small{color:var(--muted);letter-spacing:1.4px}
+main{max-width:900px;margin:auto;padding:12px 16px 100px}.hero{padding:20px 4px 18px}.eyebrow{font-size:11px;letter-spacing:2px;color:var(--blue);font-weight:700}.hero h2{font-size:28px;margin:7px 0}.sub{color:var(--muted);font-size:13px;line-height:1.6}
+nav{position:fixed;z-index:5;bottom:0;left:0;right:0;background:#101621f2;border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom));backdrop-filter:blur(14px)}
+nav button{background:none;border:0;color:var(--muted);padding:7px 10px;flex:1;max-width:130px;font-size:11px}nav button span{display:block;font-size:19px;margin-bottom:3px}nav button.active{color:var(--blue)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{background:linear-gradient(145deg,var(--panel),#121824);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:12px}.metric small,.muted{color:var(--muted)}.metric strong{display:block;font-size:28px;margin-top:7px}.section-title{font-size:16px;margin:20px 0 10px;font-weight:700}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}
+button,.btn{cursor:pointer;border:0;border-radius:12px;padding:12px 14px;background:var(--blue);color:#06101d;font-weight:700;font-size:14px}.btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.btn-danger{background:#49232e;color:#ffc2cb}.btn-small{padding:8px 10px;font-size:12px}
+input,select{width:100%;background:#0e1420;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--text);font:inherit;min-width:0}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 6px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
+.check{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}.check input{width:19px;height:19px;accent-color:var(--blue)}
+.tag{font-size:11px;color:#9fcaff;background:#17304d;padding:5px 8px;border-radius:20px}.empty{text-align:center;color:var(--muted);padding:22px 8px;font-size:13px}
+.timer{font-size:64px;letter-spacing:2px;font-weight:750;text-align:center;margin:20px 0 10px;font-variant-numeric:tabular-nums}.timer-actions{display:flex;gap:9px}.timer-actions button{flex:1}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center}.calendar div{padding:10px 0;border-radius:9px;font-size:12px}.cal-head{color:var(--muted)}.cal-day{background:#111a28}.cal-day.today{outline:1px solid var(--blue)}.cal-day.hit{background:#174a43;color:#8cf0c4}.cal-day.other{opacity:.25}
+canvas{width:100%;height:210px;display:block}.hint{font-size:12px;color:var(--muted);line-height:1.6}.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#1c2b40;border:1px solid #35577e;padding:10px 16px;border-radius:12px;z-index:10;display:none}
+@media(min-width:650px){main{padding-top:22px}.hero h2{font-size:34px}.card{padding:19px}}
+</style>
+</head>
+<body>
+<header><div class="logo">⚡</div><div><h1>IRON LOG</h1><small>YOUR TRAINING PARTNER</small></div></header>
+<main id="app"></main><div class="toast" id="toast"></div>
+<nav id="nav">
+<button data-tab="home" class="active"><span>⌂</span>ホーム</button>
+<button data-tab="menu"><span>☷</span>メニュー</button>
+<button data-tab="record"><span>＋</span>記録</button>
+<button data-tab="stats"><span>▥</span>分析</button>
+<button data-tab="more"><span>◷</span>その他</button>
+</nav>
+<script>
+const KEY='ironlog-v1';
+const defaults={menu:['腕立て伏せ','スクワット','プランク','腹筋','背筋'],logs:[],checks:{},seconds:60};
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||structuredClone(defaults)}catch{state=JSON.parse(JSON.stringify(defaults))}
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+let tab='home',timer=null,left=60,running=false,selectedDate=new Date().toISOString().slice(0,10);
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(t){let e=$('#toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',1800)}
+function dateKey(d=new Date()){return d.toISOString().slice(0,10)}
+function todayLogs(){return state.logs.filter(x=>x.date===dateKey())}
+function shell(title,desc,body){return `<section class="hero"><div class="eyebrow">IRON LOG / TRAINING</div><h2>${title}</h2><div class="sub">${desc}</div></section>${body}`}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ let app=$('#app');
+ if(tab==='home'){
+ let body=`<div class="grid"><div class="card metric"><small>今日の記録</small><strong>${todayLogs().length}</strong><small>種目</small></div><div class="card metric"><small>累計記録</small><strong>${state.logs.length}</strong><small>件</small></div></div>
+ <div class="section-title">今日のメニュー</div><div class="card">${state.menu.map((m,i)=>`<label class="check"><input type="checkbox" data-check="${esc(m)}" ${state.checks[dateKey()]?.includes(m)?'checked':''}><span>${esc(m)}</span></label>`).join('')||'<div class="empty">メニューがありません</div>'}</div>
+ <div class="row"><div class="section-title">最近の記録</div><button class="btn-small" onclick="go('record')">記録する</button></div><div class="card">${state.logs.slice(0,4).map(x=>`<div class="item row"><div><b>${esc(x.exercise)}</b><div class="muted">${x.date}</div></div><span class="tag">${x.sets}セット × ${x.reps}</span></div>`).join('')||'<div class="empty">まだ記録がありません。最初の記録を追加しよう！</div>'}</div>`;
+ app.innerHTML=shell('今日も、自分のペースで。','続けることがいちばんの成長。無理せず安全に取り組もう。',body);
+ app.querySelectorAll('[data-check]').forEach(el=>el.onchange=()=>{let a=state.checks[dateKey()]||[];state.checks[dateKey()]=el.checked?[...a,el.dataset.check]:a.filter(x=>x!==el.dataset.check);save()});
+ }else if(tab==='menu'){
+ app.innerHTML=shell('トレーニングメニュー','自分に合った種目を追加・整理できます。',`<div class="card">${state.menu.map((m,i)=>`<div class="item row"><b>${esc(m)}</b><button class="btn-danger btn-small" onclick="removeMenu(${i})">削除</button></div>`).join('')||'<div class="empty">種目を追加してください</div>'}</div><div class="card"><label>新しい種目</label><div class="row"><input id="newmenu" placeholder="例：ランジ"><button onclick="addMenu()">追加</button></div></div><p class="hint">回数や負荷は体調に合わせて調整してね。痛みがある場合は中止しよう。</p>`);
+ }else if(tab==='record'){
+ app.innerHTML=shell('トレーニングを記録','終わった種目を記録して、あとから振り返ろう。',`<div class="card"><label>種目</label><select id="exercise">${state.menu.map(m=>`<option>${esc(m)}</option>`).join('')}</select><div class="formgrid"><div><label>セット数</label><input id="sets" type="number" min="1" max="30" value="3"></div><div><label>回数・秒数</label><input id="reps" type="number" min="1" max="999" value="10"></div><div class="full"><label>日付</label><input id="logdate" type="date" value="${dateKey()}"></div></div><button style="width:100%;margin-top:15px" onclick="addLog()">記録を保存</button></div><div class="section-title">記録履歴</div><div class="card">${state.logs.map((x,i)=>`<div class="item row"><div><b>${esc(x.exercise)}</b><div class="muted">${x.date}</div><small class="tag">${x.sets}セット × ${x.reps}</small></div><button class="btn-danger btn-small" onclick="deleteLog(${i})">削除</button></div>`).join('')||'<div class="empty">記録はまだありません</div>'}</div>`);
+ }else if(tab==='stats'){
+ app.innerHTML=shell('成長を振り返る','記録したトレーニング量の変化を確認できます。',`<div class="grid"><div class="card metric"><small>累計セット数</small><strong>${state.logs.reduce((a,x)=>a+x.sets,0)}</strong></div><div class="card metric"><small>累計トレーニング日</small><strong>${new Set(state.logs.map(x=>x.date)).size}</strong></div></div><div class="card"><div class="row"><b>日ごとの記録セット数</b><span class="tag">直近7日</span></div><canvas id="chart" width="700" height="230"></canvas><div class="hint">グラフは保存された記録から自動で更新されます。</div></div><div class="section-title">種目別の記録</div><div class="card">${state.menu.map(m=>`<div class="item row"><b>${esc(m)}</b><span class="tag">${state.logs.filter(x=>x.exercise===m).length}回 記録</span></div>`).join('')||'<div class="empty">データがありません</div>'}</div>`);
+ drawChart();
+ }else{
+ app.innerHTML=shell('ツール','休憩タイマーとトレーニングカレンダー。',`<div class="card"><div class="row"><b>休憩タイマー</b><span class="tag">カウントダウン</span></div><div class="timer" id="timerText">${fmt(left)}</div><label>時間を選択</label><select id="timerSelect"><option value="30">30秒</option><option value="60" selected>60秒</option><option value="90">90秒</option><option value="120">120秒</option><option value="180">180秒</option></select><div class="timer-actions" style="margin-top:12px"><button id="startTimer">スタート</button><button class="btn-secondary" id="resetTimer">リセット</button></div><p class="hint">休憩は呼吸を整え、次のセットに備える時間。急がず自分のペースで。</p></div><div class="section-title">トレーニングカレンダー</div><div class="card"><div class="row"><button class="btn-secondary btn-small" onclick="changeMonth(-1)">‹</button><b id="monthTitle"></b><button class="btn-secondary btn-small" onclick="changeMonth(1)">›</button></div><div class="calendar" id="calendar" style="margin-top:14px"></div><p class="hint">緑色の日はトレーニング記録がある日です。</p></div><div class="card"><b>データについて</b><p class="hint">記録はこのブラウザ内に保存されます。同じ端末・ブラウザで開いてください。ブラウザのデータを消すと記録も消えるため、定期的にバックアップを保存してください。</p><button class="btn-secondary" style="width:100%" onclick="backup()">データをバックアップ</button><label class="btn-secondary" style="display:block;text-align:center;cursor:pointer">バックアップを読み込む<input type="file" accept="application/json" onchange="restore(event)" style="display:none"></label></div>`);
+ $('#timerSelect').value=String(state.seconds||60);$('#timerText').textContent=fmt(left);$('#startTimer').onclick=toggleTimer;$('#resetTimer').onclick=resetTimer;$('#timerSelect').onchange=e=>{state.seconds=+e.target.value;save();resetTimer()};drawCalendar();
+ }
+}
+function go(t){stopTimer();tab=t;render()}
+$('#nav').addEventListener('click',e=>{let b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
+function addMenu(){let v=$('#newmenu').value.trim();if(!v)return;if(state.menu.includes(v)){toast('その種目は登録済みです');return}state.menu.push(v);save();render();toast('メニューを追加しました')}
+function removeMenu(i){state.menu.splice(i,1);save();render()}
+function addLog(){let exercise=$('#exercise').value,sets=+$('#sets').value,reps=+$('#reps').value,date=$('#logdate').value;if(!exercise||!date||!Number.isInteger(sets)||!Number.isInteger(reps)||sets<1||reps<1||sets>30||reps>999){toast('数値と日付を確認してください');return}state.logs.unshift({exercise,sets,reps,date});save();render();toast('記録を保存しました')}
+function deleteLog(i){state.logs.splice(i,1);save();render()}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function toggleTimer(){if(running){stopTimer();return}running=true;$('#startTimer').textContent='一時停止';timer=setInterval(()=>{left--;$('#timerText').textContent=fmt(left);if(left<=0){stopTimer();$('#timerText').textContent='00:00';toast('休憩終了！次も無理せずいこう');if(navigator.vibrate)navigator.vibrate([200,100,200])}},1000)}
+function stopTimer(){if(timer)clearInterval(timer);timer=null;running=false;let b=$('#startTimer');if(b)b.textContent='スタート'}
+function resetTimer(){stopTimer();left=state.seconds||60;if($('#timerText'))$('#timerText').textContent=fmt(left)}
+let monthOffset=0;
+function changeMonth(n){monthOffset+=n;drawCalendar()}
+function drawCalendar(){let d=new Date();d.setDate(1);d.setMonth(d.getMonth()+monthOffset);$('#monthTitle').textContent=`${d.getFullYear()}年 ${d.getMonth()+1}月`;let first=d.getDay(),days=new Date(d.getFullYear(),d.getMonth()+1,0).getDate(),hits=new Set(state.logs.map(x=>x.date));let h=['日','月','火','水','木','金','土'].map(x=>`<div class="cal-head">${x}</div>`).join('');for(let i=0;i<first;i++)h+='<div class="cal-day other"></div>';for(let n=1;n<=days;n++){let key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(n).padStart(2,'0')}`,today=key===dateKey();h+=`<div class="cal-day ${hits.has(key)?'hit':''} ${today?'today':''}">${n}</div>`}$('#calendar').innerHTML=h}
+function drawChart(){let c=$('#chart');if(!c)return;let ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);let now=new Date(),vals=[];for(let i=6;i>=0;i--){let d=new Date(now);d.setDate(now.getDate()-i);let key=dateKey(d);vals.push({label:(d.getMonth()+1)+'/'+d.getDate(),v:state.logs.filter(x=>x.date===key).reduce((a,x)=>a+x.sets,0)})}let max=Math.max(3,...vals.map(x=>x.v));ctx.font='17px sans-serif';ctx.textAlign='center';vals.forEach((x,i)=>{let x0=55+i*91,bar=x.v/max*135;ctx.fillStyle='#26364b';ctx.fillRect(x0-20,175-bar,40,bar);ctx.fillStyle='#9fb1c9';ctx.fillText(x.label,x0,205);ctx.fillStyle='#62aaff';ctx.fillText(x.v,x0,160-bar)})}
+function backup(){let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='iron-log-backup.json';a.click();URL.revokeObjectURL(a.href)}
+function restore(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.menu)||!Array.isArray(d.logs))throw 0;state={...defaults,...d};save();render();toast('バックアップを読み込みました')}catch{toast('ファイルを読み込めませんでした')}};r.readAsText(f)}
+render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body></html>
